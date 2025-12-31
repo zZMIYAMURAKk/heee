@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Memory Box 2026</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@200;300;500&display=swap" rel="stylesheet">
+    <style>
+        :root { --gold: #ffd700; --glass: rgba(0, 0, 0, 0.7); }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: 'Kanit', sans-serif; background-color: #000; color: white; }
+        
+        /* สุ่ม Background */
+        #bg-image { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; filter: brightness(0.4); transition: 2s; z-index: 0; }
+        canvas { position: absolute; top: 0; left: 0; pointer-events: none; z-index: 5; }
+
+        #ui-layer { position: relative; z-index: 10; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+        /* หน้าแรก */
+        #start-container { text-align: center; backdrop-filter: blur(15px); background: var(--glass); padding: 60px; border-radius: 40px; border: 1px solid rgba(255,255,255,0.1); box-shadow: 0 0 50px rgba(0,0,0,1); transition: 1s; }
+        h1 { font-weight: 200; letter-spacing: 12px; font-size: 3rem; margin: 0; }
+        
+        .btn-open { margin-top: 30px; padding: 15px 50px; font-size: 1.3rem; background: transparent; color: var(--gold); border: 2px solid var(--gold); cursor: pointer; border-radius: 50px; transition: 0.4s; }
+        .btn-open:hover { background: var(--gold); color: black; box-shadow: 0 0 40px var(--gold); transform: scale(1.05); }
+
+        /* การจัดวางรูปภาพแบบสุ่มนุ่มนวล */
+        #memory-box { position: absolute; width: 100%; height: 100%; display: none; opacity: 0; transition: 2s; }
+        .card { position: absolute; width: 180px; height: 230px; background: #fff; padding: 10px 10px 30px 10px; box-shadow: 0 20px 40px rgba(0,0,0,0.8); border-radius: 3px; opacity: 0; transition: all 1.5s cubic-bezier(0.2, 1, 0.3, 1); }
+        .card img { width: 100%; height: 100%; object-fit: cover; }
+        .card::after { content: "Memory 2025"; position: absolute; bottom: 8px; left: 0; width: 100%; text-align: center; color: #555; font-size: 0.7rem; }
+
+        /* ตำแหน่งรูปภาพ (กระจายตัวไม่ให้บังกลางจอ) */
+        #c1 { top: 10%; left: 5%; transform: rotate(-10deg); }
+        #c2 { top: 5%; right: 8%; transform: rotate(12deg); }
+        #c3 { bottom: 25%; left: 5%; transform: rotate(8deg); }
+        #c4 { bottom: 20%; right: 5%; transform: rotate(-12deg); }
+        #c5 { top: 15%; left: 40%; transform: rotate(-5deg); }
+        #c6 { bottom: 45%; right: 10%; transform: rotate(15deg); }
+        #c7 { bottom: 15%; left: 35%; transform: rotate(-8deg); }
+        #c8 { top: 40%; left: 10%; transform: rotate(5deg); }
+
+        /* ข้อความคำอวยพรด้านล่าง */
+        #wish-container { position: absolute; bottom: 8%; width: 100%; text-align: center; pointer-events: none; }
+        #wish-text { display: inline-block; background: var(--glass); padding: 25px 50px; border-radius: 20px; font-size: 1.6rem; font-weight: 300; opacity: 0; transform: translateY(30px); transition: 2.5s; border: 1px solid rgba(255,255,255,0.1); }
+    </style>
+</head>
+<body>
+
+    <div id="bg-image"></div>
+    <canvas id="fireworks"></canvas>
+
+    <div id="ui-layer">
+        <div id="start-container">
+            <h1>HAPPY 2026</h1>
+            <p style="font-weight: 200; opacity: 0.7; margin-top: 10px;">ก้าวข้ามปีเก่าไปสู่ปีที่ใจดีกว่าเดิม</p>
+            <button class="btn-open" onclick="startApp()">เปิดกล่องความทรงจำ</button>
+        </div>
+
+        <div id="memory-box">
+            <div class="card" id="c1"><img src="kuy49.jpg"></div>
+            <div class="card" id="c2"><img src="kuy50.jpg"></div>
+            <div class="card" id="c3"><img src="kuy51.jpg"></div>
+            <div class="card" id="c4"><img src="kuy52.jpg"></div>
+            <div class="card" id="c5"><img src="kuy54.jpg"></div>
+            <div class="card" id="c6"><img src="kuy55.jpg"></div>
+            <div class="card" id="c7"><img src="kuy56.jpg"></div>
+            <div class="card" id="c8"><img src="kuy57.jpg"></div>
+        </div>
+
+        <div id="wish-container"><div id="wish-text"></div></div>
+    </div>
+
+    <script>
+        // ระบบสุ่มฉากหลัง
+        const bgList = [
+            'https://images.unsplash.com/photo-1477959858617-67f85cf4f1df?q=80&w=2000', // City Night
+            'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=2000', // Mountain
+            'https://images.unsplash.com/photo-1514565131-fce0801e5785?q=80&w=2000', // City Skyline
+            'https://images.unsplash.com/photo-1434725039720-abb26e5a6e39?q=80&w=2000'  // Nature
+        ];
+        document.getElementById('bg-image').style.backgroundImage = `url('${bgList[Math.floor(Math.random() * bgList.length)]}')`;
+
+        function startApp() {
+            // เอฟเฟกต์หน้าแรกหายไป
+            document.getElementById('start-container').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('start-container').style.display = 'none';
+                showContent();
+            }, 1000);
+        }
+
+        function showContent() {
+            const box = document.getElementById('memory-box');
+            box.style.display = 'block';
+            setTimeout(() => box.style.opacity = '1', 100);
+
+            // แสดงรูปภาพทีละใบ
+            document.querySelectorAll('.card').forEach((card, i) => {
+                setTimeout(() => { 
+                    card.style.opacity = '1'; 
+                    card.style.transform += ' scale(1.05)';
+                    setTimeout(() => card.style.transform = card.style.transform.replace(' scale(1.05)', ''), 500);
+                }, i * 400);
+            });
+
+            // แสดงคำอวยพรและเริ่มพลุ
+            setTimeout(() => {
+                startFireworks();
+                const wishes = [
+                    "ขอให้ปี 2026 เป็นปีที่ใจดีกับเธอที่สุด",
+                    "ทิ้งเรื่องร้ายไว้ในปีเก่า แล้วเริ่มต้นใหม่ด้วยรอยยิ้มนะ",
+                    "เก่งมากที่ผ่านปีนี้มาได้ ปีหน้าขอให้โลกใจดีกับคุณ",
+                    "ขอให้ปี 2026 เป็นปีที่เต็มไปด้วยความสุขและเรื่องราวดีๆ"
+                ];
+                const text = document.getElementById('wish-text');
+                text.innerText = wishes[Math.floor(Math.random() * wishes.length)];
+                text.style.opacity = '1';
+                text.style.transform = 'translateY(0)';
+            }, 3500);
+        }
+
+        // --- ระบบพลุจัดเต็ม (Mega Fireworks) ---
+        const canvas = document.getElementById('fireworks');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        resize();
+        window.onresize = resize;
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+
+        class Particle {
+            constructor(x, y, color) {
+                this.x = x; this.y = y; this.color = color;
+                this.speed = Math.random() * 8 + 4;
+                this.angle = Math.random() * Math.PI * 2;
+                this.vx = Math.cos(this.angle) * this.speed;
+                this.vy = Math.sin(this.angle) * this.speed;
+                this.alpha = 1; 
+                this.decay = Math.random() * 0.015 + 0.005;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = this.color;
+                ctx.fill();
+                ctx.restore();
+            }
+            update() {
+                this.x += this.vx; this.y += this.vy;
+                this.vy += 0.07; // แรงโน้มถ่วง
+                this.alpha -= this.decay;
+            }
+        }
+
+        function createExplosion(x, y) {
+            const colors = ['#FFD700', '#FF3E3E', '#FFFFFF', '#00F2FF', '#FF85A2', '#8CFFFB'];
+            const color = colors[Math.floor(Math.random() * colors.length)];
+            for (let i = 0; i < 150; i++) {
+                particles.push(new Particle(x, y, color));
+            }
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            particles.forEach((p, i) => {
+                p.update(); p.draw();
+                if (p.alpha <= 0) particles.splice(i, 1);
+            });
+            requestAnimationFrame(animate);
+        }
+
+        function startFireworks() {
+            animate();
+            setInterval(() => {
+                createExplosion(Math.random() * canvas.width, Math.random() * canvas.height * 0.5);
+            }, 450);
+        }
+    </script>
+</body>
+</html>
